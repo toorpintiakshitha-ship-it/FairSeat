@@ -1,0 +1,286 @@
+
+{% extends "base.html" %}
+
+{% block title %}Discover Events | FairSeat{% endblock %}
+
+{% block content %}
+
+<section class="hero row align-items-center g-5">
+    <div class="col-lg-7">
+        <div class="eyebrow">
+            <span class="pulse"></span>
+            THE FAIRER WAY TO BOOK
+        </div>
+
+        <h1>
+            Every seat counts.<br>
+            <span class="gradient-text">Every moment matters.</span>
+        </h1>
+
+        <p class="hero-copy">
+            Discover extraordinary experiences, secure your seats
+            and enjoy a smarter event-booking experience.
+        </p>
+
+        <div class="d-flex flex-wrap gap-3 mt-4">
+            <a class="btn btn-primary btn-lg" href="#events">
+                Explore events ↗
+            </a>
+
+            {% if current_user.is_authenticated %}
+            <a class="btn btn-quiet btn-lg" href="/events/new">
+                Create an event +
+            </a>
+            {% else %}
+            <a class="btn btn-quiet btn-lg" href="/register">
+                Join FairSeat
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="trust-line">
+            ✦ Live inventory · 2-minute holds · Secure confirmation
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="hero-visual">
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+
+            <div class="ticket-card">
+                <div class="ticket-top">
+                    <span class="mini-brand">F / FAIRSEAT</span>
+                    <span class="live-tag">● LIVE</span>
+                </div>
+
+                <div class="ticket-art">✦</div>
+                <div class="ticket-label">YOUR NEXT GREAT NIGHT</div>
+
+                <h3>Make it<br>unforgettable.</h3>
+
+                <div class="ticket-bottom">
+                    <span>ONE PLACE. YOURS.</span>
+                    <span>FS—2026</span>
+                </div>
+            </div>
+
+            <div class="float-chip chip-a">⚡ Instant seat holds</div>
+            <div class="float-chip chip-b">✓ No double bookings</div>
+        </div>
+    </div>
+</section>
+
+<section class="stats row g-3">
+    <div class="col-4">
+        <div class="stat">
+            <strong>{{ events|length }}</strong>
+            <span>Listed events</span>
+        </div>
+    </div>
+
+    <div class="col-4">
+        <div class="stat">
+            <strong>02<span>m</span></strong>
+            <span>Hold window</span>
+        </div>
+    </div>
+
+    <div class="col-4">
+        <div class="stat">
+            <strong>100<span>%</span></strong>
+            <span>Inventory tracked</span>
+        </div>
+    </div>
+</section>
+
+<section id="events" class="section-block">
+
+    <div class="section-heading">
+        <div>
+            <div class="eyebrow">FIND YOUR NEXT EXPERIENCE</div>
+            <h2>
+                Events worth showing up for<span class="gradient-text">.</span>
+            </h2>
+        </div>
+
+        <span class="muted small">{{ events|length }} listed</span>
+    </div>
+
+    <div class="event-toolbar">
+        <input
+            type="search"
+            id="eventSearch"
+            class="form-control"
+            placeholder="Search events by name or venue..."
+            aria-label="Search events"
+        >
+
+        <select id="availabilityFilter" class="form-select">
+            <option value="all">All events</option>
+            <option value="available">Seats available</option>
+            <option value="soldout">Sold out</option>
+        </select>
+    </div>
+
+    <div class="row g-4" id="eventGrid">
+
+        {% for event in events %}
+
+        <div
+            class="col-md-6 col-xl-4 event-item"
+            data-available="{{ event.available }}"
+        >
+
+            <article class="event-card">
+
+                <div class="event-cover cover-{{ loop.index % 4 }}">
+                    <span class="cover-symbol">
+                        {{ ['✦','◈','⌁','✺'][loop.index % 4] }}
+                    </span>
+
+                    <span class="cover-tag">FEATURED EXPERIENCE</span>
+                </div>
+
+                <div class="event-body">
+
+                    <div class="event-meta">
+                        {{ event.venue or 'Venue to be announced' }}
+                    </div>
+
+                    <h3>{{ event.name }}</h3>
+
+                    <p>
+                        {{ event.description or
+                        'A great experience is waiting. Reserve your place before it fills up.' }}
+                    </p>
+
+                    <div class="seat-row">
+                        <span>
+                            <b>{{ event.available }}</b> seats available
+                        </span>
+
+                        <span>{{ event.capacity }} total</span>
+                    </div>
+
+                    <div class="seat-track">
+                        <i style="width:{{ (event.reserved_seats / event.capacity * 100)|round|int if event.capacity else 0 }}%"></i>
+                    </div>
+
+                    {% if event.available > 0 %}
+                    <span class="availability-label available-label">
+                        ● Seats available
+                    </span>
+                    {% else %}
+                    <span class="availability-label soldout-label">
+                        ● Sold out
+                    </span>
+                    {% endif %}
+
+                    {% if current_user.is_authenticated %}
+
+                    <form
+                        method="post"
+                        action="/events/{{ event.id }}/hold"
+                        class="d-flex gap-2 mt-3"
+                    >
+                        <input
+                            class="form-control form-control-sm qty"
+                            type="number"
+                            min="1"
+                            max="{{ event.available }}"
+                            name="quantity"
+                            value="1"
+                            required
+                            {% if event.available == 0 %}disabled{% endif %}
+                        >
+
+                        <button
+                            class="btn btn-primary btn-sm flex-grow-1"
+                            {% if event.available == 0 %}disabled{% endif %}
+                        >
+                            {% if event.available > 0 %}
+                            Hold seats →
+                            {% else %}
+                            Sold out
+                            {% endif %}
+                        </button>
+                    </form>
+
+                    {% else %}
+
+                    <a class="btn btn-primary btn-sm w-100 mt-3"
+                       href="/login">
+                        Log in to book →
+                    </a>
+
+                    {% endif %}
+
+                </div>
+            </article>
+        </div>
+
+        {% else %}
+
+        <div class="col-12">
+            <div class="empty-state">
+                <h3>No events available yet</h3>
+                <p>New experiences will appear here when organisers create events.</p>
+                <a href="/register" class="btn btn-primary">
+                    Join FairSeat →
+                </a>
+            </div>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <div id="noSearchResults" class="empty-state" hidden>
+        <h3>No matching events found</h3>
+        <p>Try another event name or change the availability filter.</p>
+    </div>
+
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("eventSearch");
+    const filterSelect = document.getElementById("availabilityFilter");
+    const eventCards = document.querySelectorAll(".event-item");
+    const noResults = document.getElementById("noSearchResults");
+
+    function filterEvents() {
+        const searchText = searchInput.value.toLowerCase().trim();
+        const filterValue = filterSelect.value;
+        let visibleCount = 0;
+
+        eventCards.forEach(function (card) {
+            const cardText = card.innerText.toLowerCase();
+            const available = Number(card.dataset.available);
+
+            const matchesSearch = cardText.includes(searchText);
+
+            const matchesFilter =
+                filterValue === "all" ||
+                (filterValue === "available" && available > 0) ||
+                (filterValue === "soldout" && available === 0);
+
+            const showCard = matchesSearch && matchesFilter;
+
+            card.hidden = !showCard;
+
+            if (showCard) {
+                visibleCount++;
+            }
+        });
+
+        noResults.hidden = visibleCount !== 0;
+    }
+
+    searchInput.addEventListener("input", filterEvents);
+    filterSelect.addEventListener("change", filterEvents);
+});
+</script>
+
+{% endblock %}
